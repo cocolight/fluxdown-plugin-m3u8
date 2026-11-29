@@ -56,7 +56,7 @@
     {
       "key": "targetHosts",
       "title": "站点 · 生效范围",
-      "description": "逗号分隔的主机名，填主域即覆盖其子域；留空 = 对所有站点生效。凭据没写 @站点 时也以本清单为默认范围。",
+      "description": "逗号分隔的主机名，填主域即覆盖其子域；只解析这些站点的播放页，粘贴的 .m3u8 / .mpd 直链始终处理。留空 = 不解析任何播放页。凭据没写 @站点 时也以本清单为默认范围，清单为空则不限制站点。",
       "type": "string",
       "widget": "text",
       "default": ""
@@ -279,7 +279,29 @@
     {
       "key": "userAgent",
       "title": "网络 · User-Agent",
-      "description": "留空用 FluxDown 默认。部分站点按 UA 返回不同清晰度。",
+      "description": "默认 Chrome 桌面 UA。选「跟随 FluxDown」则不覆盖：下载用 FluxDown 的全局/队列 UA，插件抓取时不发 UA（部分 CDN 会回 400，届时自动补 Chrome UA 重试一次）；选「自定义」并在下一项填写完整 UA。",
+      "type": "string",
+      "widget": "select",
+      "options": [
+        {
+          "value": "chrome",
+          "label": "Chrome 桌面（默认）"
+        },
+        {
+          "value": "none",
+          "label": "跟随 FluxDown（不覆盖）"
+        },
+        {
+          "value": "custom",
+          "label": "自定义"
+        }
+      ],
+      "default": "chrome"
+    },
+    {
+      "key": "userAgentCustom",
+      "title": "网络 · 自定义 User-Agent",
+      "description": "仅当上一项选「自定义」时生效。填完整 UA 字符串。",
       "type": "string",
       "widget": "text",
       "default": ""

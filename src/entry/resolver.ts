@@ -10,7 +10,7 @@ import { readSettings } from "../lib/settings";
 import { install } from "../lib/install";
 import { markHandled } from "../lib/handled";
 import { assertOutputUrl, buildOutput, requestPatch } from "../lib/request";
-import { followIframe, refererValue, smartFetch } from "../lib/http";
+import { followIframe, masterFetchWithUa, refererValue, smartFetch } from "../lib/http";
 import { audioSourceFor } from "../lib/audio";
 import {
   applyNameTemplate,
@@ -64,6 +64,47 @@ async function marked(env: Env, obj: ResolveResult | null): Promise<ResolveResul
   return obj;
 }
 
+/**
+ * 抓 master 失败后的有界重试：重抓一次来源页，用页面里的最新签名地址再抓一次 master。
+ *
+ * 为什么重抓页面而不是重试同一 URL：带 auth_key 时效签名的站点，签名嵌在被 CDN 缓存的
+ * HTML 里；缓存刷新前后同一 URL 的返回码会变化（实测同一签名 400 → 200 波动）。重抓页面
+ * 既能拿到新签名，也能覆盖 CDN 的瞬时抖动。只重试一次，有界；仍失败则由调用方抛错。
+ * fail-closed：重抓页失败、拿不到新地址、或二次抓取仍非 200，都原样交回首次响应。
+ */
+async function fetchMasterWithRefresh(
+  env: Env,
+  pageUrl: string,
+  found: string,
+  referer: string,
+): Promise<{ status: number; body: string; url: string }> {
+  const first = await smartFetch(env, found, referer);
+  if (first.status === 200) return { status: first.status, body: first.body, url: found };
+
+  // 400/403：目标站 CDN 拒收「完全不带 User-Agent」的清单请求（实测同一 URL：无 UA → 400，
+  // 补 UA → 200）。用户没配 UA 时先补浏览器 UA 重试同一地址。
+  // 放在重抓页之前：页面被 CDN 缓存时重抓拿到的还是同一签名（实测 same=true），救不回来。
+  if ((first.status === 400 || first.status === 403) && !env.s.userAgent.trim()) {
+    const withUa = await masterFetchWithUa(env, found, referer);
+    if (withUa.status === 200) {
+      flux.logger.info("[m3u8-resolver] 抓 master 返回 " + first.status + "，补浏览器 UA 重试成功");
+      return { status: withUa.status, body: withUa.body, url: found };
+    }
+  }
+
+  flux.logger.warn(
+    "[m3u8-resolver] 抓 master 返回 " + first.status + "，重抓来源页刷新签名后重试一次: " + pageUrl,
+  );
+  const page = await smartFetch(env, pageUrl, refererValue(env));
+  if (page.status !== 200 || !page.body) return { status: first.status, body: first.body, url: found };
+  const refreshed = extractMaster(page.body, pageUrl);
+  if (!refreshed) return { status: first.status, body: first.body, url: found };
+  const retryFetch = env.s.userAgent.trim() ? smartFetch : masterFetchWithUa;
+  const second = await retryFetch(env, refreshed, referer);
+  if (second.status === 200) return { status: second.status, body: second.body, url: refreshed };
+  return { status: first.status, body: first.body, url: found };
+}
+
 // ================= 主流程 =================
 
 async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
@@ -102,7 +143,11 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
     }
     playlistUrl = ctx.url;
     pageTitle = nameFromUrl(ctx.url); // 直链模式：URL 推导基础名（剔除 index 类）
-    const r = await smartFetch(env, ctx.url, refererValue(env));
+    let r = await smartFetch(env, ctx.url, refererValue(env));
+    // 直链模式同样可能遇到 CDN 拒收无 UA 请求，补 UA 重试一次（无页面可重抓，只能重试同一地址）
+    if ((r.status === 400 || r.status === 403) && !s.userAgent.trim()) {
+      r = await masterFetchWithUa(env, ctx.url, refererValue(env));
+    }
     if (r.status !== 200) throw new Error("fetch playlist " + r.status);
     body = r.body;
   } else {
@@ -150,10 +195,10 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
       flux.logger.info("[m3u8-resolver] 页面未找到 m3u8，放行");
       return null; // 不归我管
     }
-    playlistUrl = found;
     // 抓 master 时 Referer 用播放页本身，比 origin 更贴近浏览器行为
-    const r = await smartFetch(env, found, masterReferer);
+    const r = await fetchMasterWithRefresh(env, ctx.url, found, masterReferer);
     if (r.status !== 200) throw new Error("fetch master " + r.status);
+    playlistUrl = r.url;
     body = r.body;
   }
 
@@ -286,7 +331,7 @@ async function resolveSecondStage(env: Env): Promise<ResolveResult | null> {
   }
   flux.logger.info("[m3u8-resolver] 二段解析:", target);
 
-  const playlistUrl = target;
+  let playlistUrl = target;
   let body: string;
   if (isPlaylistUrl(target)) {
     const r = await smartFetch(env, target, refererValue(env));
@@ -321,8 +366,9 @@ async function resolveSecondStage(env: Env): Promise<ResolveResult | null> {
       flux.logger.warn("[m3u8-resolver] 二段：条目页未找到 m3u8，放行");
       return null;
     }
-    const r = await smartFetch(env, found, masterReferer);
+    const r = await fetchMasterWithRefresh(env, target, found, masterReferer);
     if (r.status !== 200) throw new Error("fetch master " + r.status);
+    playlistUrl = r.url;
     body = r.body;
   }
 

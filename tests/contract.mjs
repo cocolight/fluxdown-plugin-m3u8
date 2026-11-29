@@ -304,7 +304,7 @@ const PAGE = `<!doctype html>
     check("站点约束：targetHosts 留空时，@站点 仍然生效", () =>
       oh3b === undefined ? true : `仍注入：${show(oh3b)}`);
 
-    // targetHosts 留空 = 对所有站点生效，此时不额外限制，行为与旧版本一致（见 ⑥）。
+    // targetHosts 留空 = 不额外限制（凭据语境），行为与旧版本一致（见 ⑥）。
     const blank = await resolveOnce({
       settings: { authCookie: "sid=abc", targetHosts: "" },
       routes,
@@ -315,6 +315,36 @@ const PAGE = `<!doctype html>
       oh4.length === 1 ? true : `实际 ${show(oh4)}`);
   }
 
+}
+
+// ---------------------------------------------------------------------------
+// 2b. 站点清单归一化：照网址习惯填的协议 / 端口 / 路径只取主机名
+//     （不归一化时这些值既不算留空、也永不命中，表现为「填了没生效」）
+// ---------------------------------------------------------------------------
+{
+  const r = await resolveOnce({
+    settings: { targetHosts: "https://site.test:8443/watch/1, http://cdn.site.test/" },
+    routes: {
+      [`${SITE}/watch/123`]: { body: PAGE },
+      [`${CDN}/hls/master.m3u8?sign=abc&t=1`]: { body: MASTER },
+    },
+    invoke: (e) => e.resolve(ctxOf(`${SITE}/watch/123`)),
+  });
+  check("作用域归一化：带协议 / 端口 / 路径的清单仍命中播放页", () =>
+    r.result && Array.isArray(r.result.variants) && r.result.variants.length === 2
+      ? true
+      : `结果 ${show(r.result && r.result.variants)}`);
+
+  // 归一化后清单仍是非空的 —— 不能退化成「不限站点」，否则凭据会越站下发。
+  const other = "https://other.test/hls/master.m3u8";
+  const miss = await resolveOnce({
+    settings: { authCookie: "sid=abc", targetHosts: "https://site.test" },
+    routes: { [other]: { body: MASTER } },
+    invoke: (e) => e.resolve(ctxOf(other)),
+  });
+  const oh = miss.result.request && miss.result.request.originHeaders;
+  check("作用域归一化：带协议的值仍算有效清单，凭据不越站下发", () =>
+    oh === undefined ? true : `仍生成 ${show(oh)}`);
 }
 
 // ---------------------------------------------------------------------------
@@ -373,6 +403,49 @@ const PAGE = `<!doctype html>
   check("Origin：取页面来源（不是下载目标的 origin）", () => eq(p.setHeaders.Origin, SITE));
   check("自定义头：extraHeadersRaw 与任务头都并入 setHeaders", () =>
     eq([p.setHeaders["X-A"], p.setHeaders["X-Task"]], ["1", "t"]));
+}
+
+// ---------------------------------------------------------------------------
+// 5b. User-Agent 三档取值：chrome / none / custom，外加旧配置的裸 UA 串
+// ---------------------------------------------------------------------------
+{
+  const CHROME_UA =
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/145.0.0.0 Safari/537.36";
+  const MASTER_URL = `${CDN}/hls/master.m3u8`;
+
+  const uaOf = async (settings) => {
+    const r = await resolveOnce({
+      settings,
+      invoke: (e) => e.resolve(ctxOf(MASTER_URL)),
+    });
+    const hit = r.calls.filter((c) => c[0] === "fetch" && c[1] === MASTER_URL)[0];
+    return {
+      patch: r.result.request && r.result.request.userAgent,
+      headers: (hit && hit[2]) || {},
+    };
+  };
+
+  const chrome = await uaOf({ userAgent: "chrome" });
+  check("User-Agent 选 chrome：补丁与清单抓取都用 Chrome 桌面 UA", () =>
+    chrome.patch === CHROME_UA && chrome.headers["User-Agent"] === CHROME_UA
+      ? true
+      : `补丁 ${show(chrome.patch)} / 抓取 ${show(chrome.headers["User-Agent"])}`);
+
+  const none = await uaOf({ userAgent: "none" });
+  check("User-Agent 选「跟随 FluxDown」：补丁不带 userAgent，清单抓取也不带该头", () =>
+    none.patch === undefined && !Object.prototype.hasOwnProperty.call(none.headers, "User-Agent")
+      ? true
+      : `补丁 ${show(none.patch)} / 抓取 ${show(none.headers["User-Agent"])}`);
+
+  const custom = await uaOf({ userAgent: "custom", userAgentCustom: "MyUA/9.9" });
+  check("User-Agent 选「自定义」：取 userAgentCustom 的文本", () =>
+    custom.patch === "MyUA/9.9" && custom.headers["User-Agent"] === "MyUA/9.9"
+      ? true
+      : `补丁 ${show(custom.patch)} / 抓取 ${show(custom.headers["User-Agent"])}`);
+
+  const legacy = await uaOf({ userAgent: "LegacyUA/3.0" });
+  check("User-Agent 旧配置：直接存的 UA 串不被当成模式，原样下发", () =>
+    legacy.patch === "LegacyUA/3.0" ? true : show(legacy.patch));
 }
 
 // ---------------------------------------------------------------------------
@@ -635,6 +708,115 @@ const PAGE = `<!doctype html>
     check("yt-dlp 凭据：写 cookies.txt 失败仍继续委派", () =>
       r.result && r.result.url ? true : `结果 ${show(r.result)} / 错误 ${show(r.error)}`);
   }
+}
+
+// ---------------------------------------------------------------------------
+// 5. master 400 有界重试：重抓来源页取新签名，仍失败则 fail-closed
+// ---------------------------------------------------------------------------
+{
+  const OLD_SIGN = `${CDN}/hls/master.m3u8?sign=old`;
+  const NEW_SIGN = `${CDN}/hls/master.m3u8?sign=new`;
+  const pageWith = (sign) =>
+    `<!doctype html><html><head><title>重试测试</title></head><body>` +
+    `<script>var player={"url":"${sign}"};</script></body></html>`;
+
+  // 播放页 route 按调用次数返回旧 / 新签名，模拟 CDN 缓存刷新
+  let pageHits = 0;
+  const r = await resolveOnce({
+    settings: { targetHosts: "site.test" },
+    routes: {
+      [`${SITE}/watch/123`]: () => {
+        pageHits++;
+        return { body: pageWith(pageHits === 1 ? OLD_SIGN : NEW_SIGN) };
+      },
+      [OLD_SIGN]: { status: 400, body: "Bad Request" },
+      [NEW_SIGN]: { body: MASTER },
+    },
+    invoke: (e) => e.resolve(ctxOf(`${SITE}/watch/123`)),
+  });
+  const fetched = r.calls.filter((c) => c[0] === "fetch").map((c) => c[1]);
+  const logs = r.logs.map((l) => l.join(" ")).join("\n");
+
+  check("master 400 重试：首次 400 后重抓来源页取新签名", () =>
+    fetched.filter((u) => u === `${SITE}/watch/123`).length === 2
+      ? true
+      : `抓页次数不符：${show(fetched)}`);
+
+  check("master 400 重试：用新签名再抓一次并成功解析出变体", () =>
+    fetched.includes(NEW_SIGN) && r.result && Array.isArray(r.result.variants) && r.result.variants.length === 2
+      ? true
+      : `变体 ${show(r.result && r.result.variants && r.result.variants.length)} / 请求 ${show(fetched)}`);
+
+  check("master 400 重试：日志说明刷新签名后重试", () =>
+    /重抓来源页刷新签名后重试一次/.test(logs) ? true : `日志无提示：${show(logs.slice(0, 200))}`);
+
+  // 对照：两次都 400 → 仍抛原错误，不多抓
+  let missHits = 0;
+  let missErr = "";
+  try {
+    await resolveOnce({
+      settings: { targetHosts: "site.test" },
+      routes: {
+        [`${SITE}/watch/456`]: () => {
+          missHits++;
+          return { body: pageWith(OLD_SIGN) };
+        },
+        [OLD_SIGN]: { status: 400, body: "Bad Request" },
+      },
+      invoke: (e) => e.resolve(ctxOf(`${SITE}/watch/456`)),
+    });
+  } catch (e) {
+    missErr = String(e.message || e);
+  }
+  check("master 400 重试：二次仍 400 则抛出原错误", () =>
+    /fetch master 400/.test(missErr) ? true : `错误不符：${show(missErr)}`);
+  check("master 400 重试：失败后不再无限重试（来源页只抓两次）", () =>
+    missHits === 2 ? true : `抓页次数 ${missHits}，应为 2`);
+}
+
+// ---------------------------------------------------------------------------
+// 6. master 400 且用户未配 UA：补浏览器 UA 重试同一地址
+//    目标站 CDN 拒收「完全不带 User-Agent」的清单请求（实测无 UA → 400，补 UA → 200）
+// ---------------------------------------------------------------------------
+{
+  const U = `${CDN}/hls/ua.m3u8?sign=x`;
+  const page =
+    `<!doctype html><html><head><title>UA 测试</title></head><body>` +
+    `<script>var player={"url":"${U}"};</script></body></html>`;
+
+  const r = await resolveOnce({
+    settings: { targetHosts: "site.test", userAgent: "" },
+    routes: {
+      [`${SITE}/watch/ua`]: { body: page },
+      // 无 UA → 400；带 UA → 200（模拟目标站 CDN 的判定）
+      [U]: (opts) =>
+        opts.headers && opts.headers["User-Agent"] ? { body: MASTER } : { status: 400, body: "Bad Request" },
+    },
+    invoke: (e) => e.resolve(ctxOf(`${SITE}/watch/ua`)),
+  });
+
+  const fetchCalls = r.calls.filter((c) => c[0] === "fetch");
+  const uaHits = fetchCalls.filter((c) => c[1] === U);
+  const pageHits = fetchCalls.filter((c) => c[1] === `${SITE}/watch/ua`);
+  const logs = r.logs.map((l) => l.join(" ")).join("\n");
+
+  check("master 400 补 UA：无 UA 被判 400 后补 UA 重试成功并解析出变体", () =>
+    r.result && Array.isArray(r.result.variants) && r.result.variants.length === 2
+      ? true
+      : `结果 ${show(r.result && r.result.variants)}`);
+
+  check("master 400 补 UA：同一清单地址抓两次，首发不带 UA、重试带 UA", () => {
+    if (uaHits.length !== 2) return `次数 ${uaHits.length}`;
+    const firstHasUa = Object.prototype.hasOwnProperty.call(uaHits[0][2], "User-Agent");
+    const secondHasUa = Object.prototype.hasOwnProperty.call(uaHits[1][2], "User-Agent");
+    return !firstHasUa && secondHasUa ? true : `首发带UA=${firstHasUa} 重试带UA=${secondHasUa}`;
+  });
+
+  check("master 400 补 UA：补 UA 成功就不重抓来源页（页面缓存时签名不会变）", () =>
+    pageHits.length === 1 ? true : `来源页被抓 ${pageHits.length} 次，应为 1`);
+
+  check("master 400 补 UA：日志说明补 UA 重试成功", () =>
+    /补浏览器 UA 重试成功/.test(logs) ? true : `日志无提示：${show(logs.slice(0, 200))}`);
 }
 
 console.log(`\n${pass}/${pass + fail} 项契约通过`);

@@ -21,6 +21,8 @@
 | 10 | 设置页改为「大众 / 专业」两档视图 | - | done | 9 | `expertMode` 默认关时只显示 12 项常用设置；`npm run ui` 断言两档渲染与切换 |
 | 11 | 设置页改三个页签（基础 / 参数 / 去广告），去掉 `expertMode` | - | done | 10 | `npm run ui` 48 项全绿；基础页只有开关、参数类项不出现在基础页；三页求和覆盖 manifest 全部 27 项 |
 | 12 | 设置面收敛为宿主表单，删自定义视图与 `main` 入口（v3.0.0） | feature/settings-host-form | done | 11 | `npm run ui` 18 项全绿（开关成组 / 主题前缀 / 默认值锁定 / 产物形态）；`contract` 32 项含「无 main / 无 views」；dist 无 `main.js`、零 SDK 运行时 |
+| 16 | master 抓取 400/403 时的两层兜底：先补浏览器 UA 重试同一地址，再重抓来源页取最新签名 | - | done | 12 | `npm run contract` 74 项含重试 5 项 + 补 UA 4 项；`npm run parity` 46/53 + 7 预期差异不变；真机日志证实 CDN 对无 UA 清单请求回 400、补 UA 转 200 |
+| 17 | 「网络 · User-Agent」改三档选择（Chrome 145 默认 / 跟随 FluxDown / 自定义），自定义值单列一项 | - | done | 16 | `npm run ui` 28 项全绿（含 select 取值集合与默认值）；`npm run contract` 含 UA 取值 4 项；旧配置的裸 UA 串与空串行为不变 |
 
 ## 验收口径的现状
 

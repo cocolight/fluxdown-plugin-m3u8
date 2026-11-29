@@ -1,5 +1,5 @@
 import type { FluxFetchResponse } from "fluxdown-plugin-sdk";
-import type { Settings } from "./settings";
+import { CHROME_UA, type Settings } from "./settings";
 import type { Env } from "./env";
 import { RESOLVE_FETCH_CAP } from "./env";
 import { absUrl, hostKey, safeOrigin } from "./url";
@@ -330,6 +330,35 @@ export async function smartFetch(env: Env, url: string, referer: string): Promis
   if (rc.fetches >= RESOLVE_FETCH_CAP) throw new Error("resolve 抓取次数超上限 " + RESOLVE_FETCH_CAP);
   rc.fetches++;
   return await retryWithChallenge(url, fetchHeaders(env, referer, url), r, (cookie) => {
+    rc.cookies[host] = mergeCookie(rc.cookies[host], cookie);
+  });
+}
+
+/**
+ * 补浏览器 UA 的清单抓取，**只在 `smartFetch` 返回 400 / 403 后调用**。
+ *
+ * 正常路径不走这里：给所有请求统一加 UA 会改变与 v1.8.0 基线的请求形态（parity 差异面失控），
+ * 而 CDN 只在「完全没 UA」时才拒。所以把 UA 兜底收窄成失败分支的一次重试。
+ *
+ * 兜底值即设置层的 `CHROME_UA`：「网络 · User-Agent」选 Chrome 时下发的是同一份字符串。
+ * 用户选「空」时 `customHeaders` 不设这个头，清单请求裸奔被 CDN 拒 —— 浏览器必然带 UA，
+ * 缺它本就不是正常浏览器行为，因此只在这一处补，页面 / 分片抓取维持既有行为。
+ */
+export async function masterFetchWithUa(env: Env, url: string, referer: string): Promise<FluxFetchResponse> {
+  const rc = env.rc;
+  if (rc.fetches >= RESOLVE_FETCH_CAP) throw new Error("resolve 抓取次数超上限 " + RESOLVE_FETCH_CAP);
+  rc.fetches++;
+  const headers = fetchHeaders(env, referer, url);
+  if (!hasHeaderCI(headers, "User-Agent")) headers["User-Agent"] = CHROME_UA;
+  const r = await flux.fetch({ url, headers });
+  if (!env.s.solveChallenge) return r;
+  if (!r || r.status !== 200 || !r.body) return r;
+  if (!solveChallenge(r.body)) return r;
+  const host = hostKey(url);
+  if (!host) return r;
+  if (rc.fetches >= RESOLVE_FETCH_CAP) throw new Error("resolve 抓取次数超上限 " + RESOLVE_FETCH_CAP);
+  rc.fetches++;
+  return await retryWithChallenge(url, headers, r, (cookie) => {
     rc.cookies[host] = mergeCookie(rc.cookies[host], cookie);
   });
 }
