@@ -14,6 +14,8 @@
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-11-29
+
 ### Added
 
 - 「网络 · User-Agent」改三档：Chrome 145（默认，与 FluxDown 内置 UA 同款）/ 跟随 FluxDown（不覆盖）/ 自定义，自定义值单列 `userAgentCustom`
