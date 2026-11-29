@@ -57,8 +57,9 @@ const DEFAULTS = {
   htmlFallbackYtdlp: "true", autoPick: "false", useYtdlp: "false", audioOnly: "false",
   remuxToMp4: "true", fixMuxFallback: "true", ephemeral: "false",
   preferResolution: "best", preferCodec: "auto", separateAudio: "auto", audioLang: "",
-  nameTemplate: "{title} {host}", targetHosts: "", authCookie: "", userAgent: "",
-  extraHeadersRaw: "", iframeMaxFollow: "1", manifestMinItems: "3", manifestMaxItems: "200",
+  nameTemplate: "{title} {host}", targetHosts: "", authCookie: "", userAgent: "chrome",
+  userAgentCustom: "", extraHeadersRaw: "", iframeMaxFollow: "1", manifestMinItems: "3",
+  manifestMaxItems: "200",
   episodeLinkPattern: "", rangeCapKb: "0", adRulesMode: "off", adRulesExtra: "",
 };
 
@@ -67,6 +68,7 @@ const OPTION_SETS = {
   preferResolution: ["best", "1080", "720", "480", "360"],
   preferCodec: ["auto", "avc", "hevc", "av01", "vp9"],
   separateAudio: ["auto", "on", "off"],
+  userAgent: ["chrome", "none", "custom"],
   adRulesMode: ["off", "marker", "heuristic"],
 };
 
@@ -112,11 +114,11 @@ const byKey = (k) => FIELDS.filter((f) => f.key === k)[0];
 // 1. 声明结构：站点段 → 开关段 → 去广告段 → 参数段
 // ---------------------------------------------------------------------------
 {
-  await ck("结构：共 27 项且 key 唯一", async () => {
+  await ck("结构：共 28 项且 key 唯一", async () => {
     const keys = FIELDS.map((f) => f.key);
     const uniq = new Set(keys);
     if (uniq.size !== keys.length) return `key 重复：${show(keys)}`;
-    return eq(keys.length, 27, "设置项数");
+    return eq(keys.length, 28, "设置项数");
   });
 
   await ck("结构：站点两项排最前（生效范围 → 登录凭据）", async () => {
@@ -161,7 +163,7 @@ const byKey = (k) => FIELDS.filter((f) => f.key === k)[0];
 // ---------------------------------------------------------------------------
 {
   const PREFIXED = FIELDS.filter((f) => f.type !== "boolean");
-  await ck("前缀：16 个非开关项标题全部符合「主题 · 项目」", async () => {
+  await ck("前缀：17 个非开关项标题全部符合「主题 · 项目」", async () => {
     const bad = PREFIXED.filter((f) => !/^[^ ·]+ · \S/.test(f.title));
     return bad.length === 0 ? true : `格式不合规：${show(bad.map((f) => [f.key, f.title]))}`;
   });
@@ -183,14 +185,14 @@ const byKey = (k) => FIELDS.filter((f) => f.key === k)[0];
   // 一个合法的「主机名」。targetHosts 因此会把生效范围锁成名为 null 的站点，
   // 所有播放页都不处理。宿主表单却回显空串（plugin_settings.rs:102 的
   // 兜底），界面看不出异常。这条断言就是堵「测试绿、运行时崩」的缝。
-  await ck("默认值：27 项都显式声明了 default（缺键会让运行时拿到 null）", async () => {
+  await ck("默认值：28 项都显式声明了 default（缺键会让运行时拿到 null）", async () => {
     const bad = FIELDS.filter((f) => !("default" in f)).map((f) => f.key);
     return bad.length === 0
       ? true
       : `缺 default 键：${show(bad)}（引擎会回落到 null，str() 再变成 "null"）`;
   });
 
-  await ck("默认值：27 项与推荐值（方案A）逐项一致", async () => {
+  await ck("默认值：28 项与推荐值（方案A）逐项一致", async () => {
     const bad = [];
     for (const f of FIELDS) {
       const got = f.default === undefined ? "" : String(f.default);

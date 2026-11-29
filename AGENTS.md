@@ -119,7 +119,7 @@ fluxdown-plugin-m3u8 是 FluxDown 下载器的 HLS/DASH 发现与变体解析插
 
 | 契约 / 事实 | 唯一事实源在哪 |
 |---|---|
-| 设置键 / 设置项定义 | `manifest.json` 的 `settings[]`（27 项）。`docs/settings.md` 是面向使用者的逐项说明，可能滞后，冲突以 manifest 为准 |
+| 设置键 / 设置项定义 | `manifest.json` 的 `settings[]`（28 项）。`docs/settings.md` 是面向使用者的逐项说明，可能滞后，冲突以 manifest 为准 |
 | 外部接口契约 | `src/types.ts` + `fluxdown-plugin-sdk` 的类型定义（宿主侧字段以 SDK 为准，SDK 未声明的在 `types.ts` 补注） |
 | 数据结构与存储 | `src/lib/handled.ts`（任务标记）、`src/lib/items.ts`（剧集条目映射）、`src/lib/settings.ts`（设置读取与默认值） |
 | 关键算法或业务规则 | `src/lib/adrules.ts`（去广告三条纪律）、`src/lib/hls.ts`（变体与音轨解析）、`src/lib/discovery.ts`（master / mpd 发现）、`src/lib/naming.ts`（命名决策链） |

@@ -35,12 +35,24 @@ async function runOne(dir, sc) {
   return r;
 }
 
+/**
+ * 输入口径：夹具一律显式给 `userAgent: ""`（空档 = 不发 UA）。
+ *
+ * 冻结基线（tests/legacy）把 `userAgent` 当裸字符串读，空串即不发 UA —— 它表达不出
+ * 「默认发 Chrome UA」这个新档位。3.1.0 起该项改成三档选择，默认档在宿主按 manifest
+ * 下发 `chrome` 时生效，属**有意改变**的行为，由 `contract.mjs` 的 4 项直接断言
+ * （chrome / none / custom / 旧裸串）。这里钉住输入，是为了让本比对继续只回答
+ * 「同一输入下老行为是否还在」，不被默认档的差异淹掉 —— 差异本身没有被豁免。
+ */
+const withPinnedInputs = (sc) => ({ ...sc, settings: { userAgent: "", ...(sc.settings || {}) } });
+
 const results = [];
 let failed = 0;
 let same = 0;
 let expected = 0;
 
-for (const sc of scenarios) {
+for (const raw of scenarios) {
+  const sc = withPinnedInputs(raw);
   const oldRun = await runOne(LEGACY, sc);
   const newRun = await runOne(DIST, sc);
   const diffs = [];
