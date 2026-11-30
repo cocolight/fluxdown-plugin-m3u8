@@ -136,3 +136,59 @@ jobs:
             exit 1
           fi
           printf 'release guard 通过\n'
+
+  # 自动发版：正式版 tag 推送、且 test 与 Release guard 全过后，pack 出 .fxplug 并建 Release 挂附件。
+  # 预发布 tag（含 -，如 v3.0.0-rc1）不走这里，按 releasing.md §5 手工处理。
+  # 顶层 contents: read 保持不变，仅此 job 提到 write（建 Release / 上传附件所需）。
+  release:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-')
+    needs: [test, release-guard]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: 安装依赖
+        run: npm ci
+
+      - name: 打包
+        run: npm run pack
+
+      # Release 正文直接取自 CHANGELOG 的对应版本节，不另写一套（releasing.md §3 第 6 步）。
+      - name: 抽取 Release 正文
+        run: |
+          set -eu
+          VER="${GITHUB_REF#refs/tags/v}"
+          awk -v want="## [$VER] - " '
+            index($0, want) == 1 { in_section = 1; next }
+            in_section && /^## / { exit }
+            in_section { print }
+          ' CHANGELOG.md > release-notes.md
+          if [ ! -s release-notes.md ]; then
+            printf '::error::CHANGELOG.md 中没有 [%s] 版本节或该节为空\n' "$VER"
+            exit 1
+          fi
+
+      - name: 建 Release 并上传附件
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -eu
+          TAG="${GITHUB_REF#refs/tags/}"
+          if ! ls ./*.fxplug >/dev/null 2>&1; then
+            printf '::error::npm run pack 未产出 .fxplug\n'
+            exit 1
+          fi
+          # 已存在时只补传附件，便于 workflow 重跑
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" ./*.fxplug --clobber
+          else
+            gh release create "$TAG" --title "$TAG" --notes-file release-notes.md ./*.fxplug
+          fi

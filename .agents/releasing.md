@@ -45,9 +45,8 @@
    git push origin vX.Y.Z
    ```
 
-6. **建 Release**：title 填 `vX.Y.Z`（与 tag 一致）；正文直接取自 `CHANGELOG.md` 的 `[X.Y.Z]` 节，不要另写一套。
-7. **附发布包**：`npm run pack` 产出 `m3u8-resolver@cocolight-<版本>.fxplug`（按 manifest 的 identity 与版本命名），上传为该 Release 的附件。附件名与版本号一致，不要手工改名（预发布唯一例外见 §5）。
-8. **收尾核对**：Release 页面正常、tag 指向的 commit 就是刚合入 `master` 的那个 commit、附件可下载且 `identity` 未变。
+6. **建 Release 并挂包**：推送正式版 `vX.Y.Z` tag 后，`build.yml` 的 `Release` job 在 `test` 与 `Release guard` 全过时才跑：执行 `npm run pack` 产出 `m3u8-resolver@cocolight-<版本>.fxplug`（按 manifest 的 identity 与版本命名，不要手工改名），建 title 与 tag 完全一致的 Release，正文取 `CHANGELOG.md` 的 `[X.Y.Z]` 节，并把 `.fxplug` 上传为附件。正文不另写一套。预发布 tag 不走自动流程，仍按 §5 手工建 Release 与改名。
+7. **收尾核对**：Release 页面正常、tag 指向的 commit 就是刚合入 `master` 的那个 commit、附件可下载且 `identity` 未变。
 
 ## 4. 常见错误
 
@@ -75,5 +74,7 @@
 pack 都过不去；引擎 `parse_semver` 虽裁掉预发布标识后再比较，但产物必须先过 CLI。故 rc 标识只落在
 tag / Release title / CHANGELOG 版本节三处（三处彼此一致），`npm run pack` 产物名含 rc 后缀、与 tag 对齐
 （pack 按 manifest 版本命名，需手工改名一次，仅预发布允许）。
+
+`build.yml` 的 `Release` job 只在正式版 `vX.Y.Z` tag 上自动建 Release；tag 含 `-` 的预发布不会触发，本节步骤全部手工执行。
 
 3.0.0-rc1 按本节执行过一次（2026-11-02）：tag `v3.0.0-rc1`，manifest 版本保持 `3.0.0`。

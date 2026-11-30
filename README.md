@@ -80,7 +80,7 @@
 
 | 文档 | 内容 |
 | --- | --- |
-| [设置说明](docs/settings.md) | 全部 28 个设置项的作用、配法、效果与示例 |
+| [设置说明](docs/settings.md) | 全部 27 个设置项的作用、配法、效果与示例 |
 
 工程文档（改代码、判断能力边界时看，安装使用不需要）：
 
@@ -191,7 +191,7 @@
 │   ├── subscribe.mjs                # 订阅契约
 │   └── ui.mjs                       # 设置表单契约
 ├── dist/                            # 构建产物 = 插件本体（不入库）
-├── docs/settings.md                 # 使用者文档：28 个设置项
+├── docs/settings.md                 # 使用者文档：27 个设置项
 ├── .github/workflows/build.yml      # CI：门禁 + 类型检查 + 构建 + 校验 + 测试 + 守卫
 ├── LICENSE
 └── README.md

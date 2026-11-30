@@ -406,7 +406,7 @@ const PAGE = `<!doctype html>
 }
 
 // ---------------------------------------------------------------------------
-// 5b. User-Agent 三档取值：chrome / none / custom，外加旧配置的裸 UA 串
+// 5b. User-Agent 两档取值：chrome / none，外加旧配置的裸 UA 串与已下线的 custom 档
 // ---------------------------------------------------------------------------
 {
   const CHROME_UA =
@@ -437,11 +437,12 @@ const PAGE = `<!doctype html>
       ? true
       : `补丁 ${show(none.patch)} / 抓取 ${show(none.headers["User-Agent"])}`);
 
-  const custom = await uaOf({ userAgent: "custom", userAgentCustom: "MyUA/9.9" });
-  check("User-Agent 选「自定义」：取 userAgentCustom 的文本", () =>
-    custom.patch === "MyUA/9.9" && custom.headers["User-Agent"] === "MyUA/9.9"
+  // 3.1.0 的「自定义」档已下线，残留配置不能把字符串 custom 当 UA 发出去。
+  const retired = await uaOf({ userAgent: "custom", userAgentCustom: "MyUA/9.9" });
+  check("User-Agent 旧配置：已下线的「自定义」档回落 Chrome，残留 userAgentCustom 被忽略", () =>
+    retired.patch === CHROME_UA && retired.headers["User-Agent"] === CHROME_UA
       ? true
-      : `补丁 ${show(custom.patch)} / 抓取 ${show(custom.headers["User-Agent"])}`);
+      : `补丁 ${show(retired.patch)} / 抓取 ${show(retired.headers["User-Agent"])}`);
 
   const legacy = await uaOf({ userAgent: "LegacyUA/3.0" });
   check("User-Agent 旧配置：直接存的 UA 串不被当成模式，原样下发", () =>

@@ -62,7 +62,7 @@ fluxdown-plugin-m3u8 是 FluxDown 下载器的 HLS/DASH 发现与变体解析插
 
 - **前置**：CI 全绿；`ROADMAP.md` 无 `in-progress` 行；`CHANGELOG.md` 的 `[Unreleased]` 已写全。
 - **命名**（三处必须一致）：tag 用 `vX.Y.Z`（带 `v`）；Release title 与 tag 完全相同；`CHANGELOG.md` 版本节写 `[X.Y.Z] - 日期`（**不带** `v`）。
-- **顺序**：先改版本号（`manifest.json` 与 `package.json` 两处）与 `CHANGELOG.md` → 提 PR 合入 `master` → **在 `master` 上**打 tag → 建 Release → 附 `npm run pack` 产物。
+- **顺序**：先改版本号（`manifest.json` 与 `package.json` 两处）与 `CHANGELOG.md` → 提 PR 合入 `master` → **在 `master` 上**打 tag → `test` 与 `Release guard` 全过后，CI 自动 `npm run pack`、建 Release、挂 `.fxplug` 附件（仅正式版 `vX.Y.Z`；预发布仍手工，见 `.agents/releasing.md` §5）。
 - 未经明确要求，不得 `git tag` / 推送 tag / 建 Release，见 §4 红线第 6 条。
 
 ## 4. 红线（违反即回滚）
@@ -119,7 +119,7 @@ fluxdown-plugin-m3u8 是 FluxDown 下载器的 HLS/DASH 发现与变体解析插
 
 | 契约 / 事实 | 唯一事实源在哪 |
 |---|---|
-| 设置键 / 设置项定义 | `manifest.json` 的 `settings[]`（28 项）。`docs/settings.md` 是面向使用者的逐项说明，可能滞后，冲突以 manifest 为准 |
+| 设置键 / 设置项定义 | `manifest.json` 的 `settings[]`（27 项）。`docs/settings.md` 是面向使用者的逐项说明，可能滞后，冲突以 manifest 为准 |
 | 外部接口契约 | `src/types.ts` + `fluxdown-plugin-sdk` 的类型定义（宿主侧字段以 SDK 为准，SDK 未声明的在 `types.ts` 补注） |
 | 数据结构与存储 | `src/lib/handled.ts`（任务标记）、`src/lib/items.ts`（剧集条目映射）、`src/lib/settings.ts`（设置读取与默认值） |
 | 关键算法或业务规则 | `src/lib/adrules.ts`（去广告三条纪律）、`src/lib/hls.ts`（变体与音轨解析）、`src/lib/discovery.ts`（master / mpd 发现）、`src/lib/naming.ts`（命名决策链） |
