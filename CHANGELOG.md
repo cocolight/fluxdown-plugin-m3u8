@@ -14,6 +14,8 @@
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-11-30
+
 ### Changed
 
 - 推送正式版 `vX.Y.Z` tag 后 CI 自动 pack、建 Release 并挂 `.fxplug` 附件，正文取 CHANGELOG 对应版本节（理由：这三步此前纯手工，容易漏挂包或写错 title；预发布仍手工）
