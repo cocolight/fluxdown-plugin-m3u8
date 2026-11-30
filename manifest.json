@@ -59,7 +59,17 @@
       "description": "逗号分隔的主机名，填主域即覆盖其子域；只解析这些站点的播放页，粘贴的 .m3u8 / .mpd 直链始终处理。留空 = 不解析任何播放页。凭据没写 @站点 时也以本清单为默认范围，清单为空则不限制站点。",
       "type": "string",
       "widget": "text",
-      "default": ""
+      "default": "",
+      "localizations": {
+        "en": {
+          "title": "Site · Scope",
+          "description": "Comma-separated hostnames; a parent domain covers its subdomains. Only play pages on these sites are resolved, while pasted .m3u8 / .mpd URLs are always handled. Empty = resolve no play pages. Also the default scope for credentials without an @site prefix; an empty list means no site restriction."
+        },
+        "zh": {
+          "title": "站点 · 生效范围",
+          "description": "逗号分隔的主机名，填主域即覆盖其子域；只解析这些站点的播放页，粘贴的 .m3u8 / .mpd 直链始终处理。留空 = 不解析任何播放页。凭据没写 @站点 时也以本清单为默认范围，清单为空则不限制站点。"
+        }
+      }
     },
     {
       "key": "authCookie",
@@ -69,84 +79,206 @@
       "widget": "textarea",
       "default": "",
       "helperScript": "copy('@'+location.hostname+'\\n'+document.cookie)",
-      "helperLabel": "复制取 Cookie 的脚本"
+      "helperLabel": "复制取 Cookie 的脚本",
+      "localizations": {
+        "en": {
+          "title": "Site · Login credentials",
+          "description": "Sent only to requests for the same site. An @site on the first line limits the scope (@a.com matches a.com itself; use @*.a.com to include subdomains); without one, the Site · Scope list applies. Accepts a raw Cookie, bearer:token, basic:user:password, or multiple \"key: value\" lines.",
+          "helperLabel": "Copy cookie script"
+        },
+        "zh": {
+          "title": "站点 · 登录凭据",
+          "description": "只发给同一站点的请求。首行可写 @站点 限定范围（@a.com 只匹配 a.com 本身，含子域请写 @*.a.com），不写则用「站点 · 生效范围」的清单。支持 Cookie 原文、bearer:令牌、basic:用户名:密码、多行「键: 值」。",
+          "helperLabel": "复制取 Cookie 的脚本"
+        }
+      }
     },
     {
       "key": "solveChallenge",
       "title": "自动过「安全检查」页",
       "description": "遇到防抓页时解出 Cookie 并对同一地址重试一次。",
       "type": "boolean",
-      "default": "true"
+      "default": "true",
+      "localizations": {
+        "en": {
+          "title": "Auto-pass security check",
+          "description": "When a bot-check page appears, solve the cookie and retry the same URL once."
+        },
+        "zh": {
+          "title": "自动过「安全检查」页",
+          "description": "遇到防抓页时解出 Cookie 并对同一地址重试一次。"
+        }
+      }
     },
     {
       "key": "followIframe",
       "title": "跟随内嵌播放器",
       "description": "页面里没有 m3u8 时，跟进 iframe 再找一层。",
       "type": "boolean",
-      "default": "true"
+      "default": "true",
+      "localizations": {
+        "en": {
+          "title": "Follow embedded players",
+          "description": "When a page has no m3u8, follow iframes one level deeper."
+        },
+        "zh": {
+          "title": "跟随内嵌播放器",
+          "description": "页面里没有 m3u8 时，跟进 iframe 再找一层。"
+        }
+      }
     },
     {
       "key": "detectDash",
       "title": "识别 DASH 清单",
       "description": "页面只给 .mpd 时也能发现并交给核心下载。",
       "type": "boolean",
-      "default": "true"
+      "default": "true",
+      "localizations": {
+        "en": {
+          "title": "Detect DASH manifests",
+          "description": "Find .mpd manifests when that is all a page offers, and hand them to the core downloader."
+        },
+        "zh": {
+          "title": "识别 DASH 清单",
+          "description": "页面只给 .mpd 时也能发现并交给核心下载。"
+        }
+      }
     },
     {
       "key": "detectSeries",
       "title": "识别剧集页",
       "description": "命中剧集特征时弹出选集框。",
       "type": "boolean",
-      "default": "true"
+      "default": "true",
+      "localizations": {
+        "en": {
+          "title": "Detect series pages",
+          "description": "Show the episode picker when series patterns match."
+        },
+        "zh": {
+          "title": "识别剧集页",
+          "description": "命中剧集特征时弹出选集框。"
+        }
+      }
     },
     {
       "key": "htmlFallbackYtdlp",
       "title": "抓到网页时用 yt-dlp 兜底",
       "description": "返回 HTML 而非播放列表时，改用 yt-dlp 重抽直链。",
       "type": "boolean",
-      "default": "true"
+      "default": "true",
+      "localizations": {
+        "en": {
+          "title": "yt-dlp fallback for HTML",
+          "description": "When the response is HTML instead of a playlist, re-extract the direct URL with yt-dlp."
+        },
+        "zh": {
+          "title": "抓到网页时用 yt-dlp 兜底",
+          "description": "返回 HTML 而非播放列表时，改用 yt-dlp 重抽直链。"
+        }
+      }
     },
     {
       "key": "autoPick",
       "title": "自动选最高画质",
       "description": "关闭后每次下载前弹窗让你自己挑清晰度。",
       "type": "boolean",
-      "default": "false"
+      "default": "false",
+      "localizations": {
+        "en": {
+          "title": "Auto-pick highest quality",
+          "description": "When off, a dialog lets you choose the quality before every download."
+        },
+        "zh": {
+          "title": "自动选最高画质",
+          "description": "关闭后每次下载前弹窗让你自己挑清晰度。"
+        }
+      }
     },
     {
       "key": "useYtdlp",
       "title": "复杂站点交给 yt-dlp",
       "description": "内置解析抓不到时改用 yt-dlp 重试，需已安装该组件。",
       "type": "boolean",
-      "default": "false"
+      "default": "false",
+      "localizations": {
+        "en": {
+          "title": "Use yt-dlp for complex sites",
+          "description": "Retry with yt-dlp when built-in resolution fails. Requires the component to be installed."
+        },
+        "zh": {
+          "title": "复杂站点交给 yt-dlp",
+          "description": "内置解析抓不到时改用 yt-dlp 重试，需已安装该组件。"
+        }
+      }
     },
     {
       "key": "audioOnly",
       "title": "只要音频",
       "description": "跳过视频，只下载音轨。",
       "type": "boolean",
-      "default": "false"
+      "default": "false",
+      "localizations": {
+        "en": {
+          "title": "Audio only",
+          "description": "Skip video and download the audio track only."
+        },
+        "zh": {
+          "title": "只要音频",
+          "description": "跳过视频，只下载音轨。"
+        }
+      }
     },
     {
       "key": "remuxToMp4",
       "title": "转成 MP4",
       "description": "容器不标准时无损转封装，多花一点时间。",
       "type": "boolean",
-      "default": "true"
+      "default": "true",
+      "localizations": {
+        "en": {
+          "title": "Remux to MP4",
+          "description": "Losslessly remux non-standard containers. Takes a little longer."
+        },
+        "zh": {
+          "title": "转成 MP4",
+          "description": "容器不标准时无损转封装，多花一点时间。"
+        }
+      }
     },
     {
       "key": "fixMuxFallback",
       "title": "合并失败时插件兜底",
       "description": "音视频分轨下载后核心合并失败，用 ffmpeg 再试一次。",
       "type": "boolean",
-      "default": "true"
+      "default": "true",
+      "localizations": {
+        "en": {
+          "title": "Plugin fallback on mux failure",
+          "description": "If the core mux fails after separate audio/video downloads, retry with ffmpeg."
+        },
+        "zh": {
+          "title": "合并失败时插件兜底",
+          "description": "音视频分轨下载后核心合并失败，用 ffmpeg 再试一次。"
+        }
+      }
     },
     {
       "key": "ephemeral",
       "title": "一次性签名链接",
       "description": "跳过元数据探测直接下载，适合会过期的直链。",
       "type": "boolean",
-      "default": "false"
+      "default": "false",
+      "localizations": {
+        "en": {
+          "title": "One-time signed links",
+          "description": "Skip metadata probing and download directly. Suits URLs that expire."
+        },
+        "zh": {
+          "title": "一次性签名链接",
+          "description": "跳过元数据探测直接下载，适合会过期的直链。"
+        }
+      }
     },
     {
       "key": "adRulesMode",
@@ -168,7 +300,27 @@
           "label": "标记 + 推测（激进）"
         }
       ],
-      "default": "off"
+      "default": "off",
+      "localizations": {
+        "en": {
+          "title": "Ad blocking · Mode",
+          "description": "Drop ad segments before download. Applies only to tasks resolved by this plugin.",
+          "options": {
+            "off": "Off (default)",
+            "marker": "Markers only (conservative)",
+            "heuristic": "Markers + heuristics (aggressive)"
+          }
+        },
+        "zh": {
+          "title": "去广告 · 模式",
+          "description": "下载前丢弃广告分片。只对本插件解析出来的任务生效。",
+          "options": {
+            "off": "关闭（默认）",
+            "marker": "仅按广告标记（保守）",
+            "heuristic": "标记 + 推测（激进）"
+          }
+        }
+      }
     },
     {
       "key": "adRulesExtra",
@@ -176,7 +328,17 @@
       "description": "JSON，可留空。三个键 keepPath / dropPath / dropHosts，例 {\"dropPath\":[\"/ads/\",\"/preroll/\"]}。一般留空，模式选「标记 + 推测」即可。",
       "type": "string",
       "widget": "textarea",
-      "default": ""
+      "default": "",
+      "localizations": {
+        "en": {
+          "title": "Ad blocking · Custom rules",
+          "description": "JSON, may be empty. Three keys: keepPath / dropPath / dropHosts, e.g. {\"dropPath\":[\"/ads/\",\"/preroll/\"]}. Usually leave empty and use the Markers + heuristics mode."
+        },
+        "zh": {
+          "title": "去广告 · 自定义规则",
+          "description": "JSON，可留空。三个键 keepPath / dropPath / dropHosts，例 {\"dropPath\":[\"/ads/\",\"/preroll/\"]}。一般留空，模式选「标记 + 推测」即可。"
+        }
+      }
     },
     {
       "key": "preferResolution",
@@ -206,7 +368,31 @@
           "label": "360p"
         }
       ],
-      "default": "best"
+      "default": "best",
+      "localizations": {
+        "en": {
+          "title": "Quality · Resolution",
+          "description": "Default resolution to select; also used when Auto-pick highest quality is on.",
+          "options": {
+            "best": "Highest bitrate (default)",
+            "1080": "1080p",
+            "720": "720p",
+            "480": "480p",
+            "360": "360p"
+          }
+        },
+        "zh": {
+          "title": "画质 · 档位",
+          "description": "默认选中的清晰度档位；开启「自动选最高画质」时也按它取。",
+          "options": {
+            "best": "最高码率（默认）",
+            "1080": "1080p",
+            "720": "720p",
+            "480": "480p",
+            "360": "360p"
+          }
+        }
+      }
     },
     {
       "key": "preferCodec",
@@ -236,7 +422,31 @@
           "label": "VP9"
         }
       ],
-      "default": "auto"
+      "default": "auto",
+      "localizations": {
+        "en": {
+          "title": "Quality · Codec preference",
+          "description": "H.264 has the best compatibility; H.265 is smaller but unsupported by some players.",
+          "options": {
+            "auto": "Auto (default)",
+            "avc": "H.264 / AVC",
+            "hevc": "H.265 / HEVC",
+            "av01": "AV1",
+            "vp9": "VP9"
+          }
+        },
+        "zh": {
+          "title": "画质 · 编码偏好",
+          "description": "H.264 兼容性最好；H.265 体积小，但部分播放器不支持。",
+          "options": {
+            "auto": "自动（默认）",
+            "avc": "H.264 / AVC",
+            "hevc": "H.265 / HEVC",
+            "av01": "AV1",
+            "vp9": "VP9"
+          }
+        }
+      }
     },
     {
       "key": "separateAudio",
@@ -258,7 +468,27 @@
           "label": "关闭"
         }
       ],
-      "default": "auto"
+      "default": "auto",
+      "localizations": {
+        "en": {
+          "title": "Audio · Separate track",
+          "description": "Which audio track to pick on sites that serve audio and video separately.",
+          "options": {
+            "auto": "Auto (default)",
+            "on": "Always separate",
+            "off": "Off"
+          }
+        },
+        "zh": {
+          "title": "音轨 · 独立音轨",
+          "description": "音视频分开的站点选哪条音轨。",
+          "options": {
+            "auto": "自动判断（默认）",
+            "on": "总是分离",
+            "off": "关闭"
+          }
+        }
+      }
     },
     {
       "key": "audioLang",
@@ -266,7 +496,17 @@
       "description": "留空不限，例如 chi / jpn。",
       "type": "string",
       "widget": "text",
-      "default": ""
+      "default": "",
+      "localizations": {
+        "en": {
+          "title": "Audio · Language",
+          "description": "Leave empty for no restriction, e.g. chi / jpn."
+        },
+        "zh": {
+          "title": "音轨 · 语言",
+          "description": "留空不限，例如 chi / jpn。"
+        }
+      }
     },
     {
       "key": "nameTemplate",
@@ -274,12 +514,22 @@
       "description": "占位符 {title} {res} {lang} {host} {date}，未知的自动清掉。只写 {title} 或留空 = 不加域名后缀。",
       "type": "string",
       "widget": "text",
-      "default": "{title} {host}"
+      "default": "{title} {host}",
+      "localizations": {
+        "en": {
+          "title": "Naming · Filename template",
+          "description": "Placeholders: {title} {res} {lang} {host} {date}; unknown ones are removed. Only {title} or empty = no domain suffix."
+        },
+        "zh": {
+          "title": "命名 · 文件名模板",
+          "description": "占位符 {title} {res} {lang} {host} {date}，未知的自动清掉。只写 {title} 或留空 = 不加域名后缀。"
+        }
+      }
     },
     {
       "key": "userAgent",
       "title": "网络 · User-Agent",
-      "description": "默认 Chrome 桌面 UA。选「跟随 FluxDown」则不覆盖：下载用 FluxDown 的全局/队列 UA，插件抓取时不发 UA（部分 CDN 会回 400，届时自动补 Chrome UA 重试一次）；选「自定义」并在下一项填写完整 UA。",
+      "description": "默认 Chrome 桌面 UA。选「跟随 FluxDown」则不覆盖：下载用 FluxDown 的全局/队列 UA，插件抓取时不发 UA（部分 CDN 会回 400，届时自动补 Chrome UA 重试一次）。",
       "type": "string",
       "widget": "select",
       "options": [
@@ -290,21 +540,27 @@
         {
           "value": "none",
           "label": "跟随 FluxDown（不覆盖）"
-        },
-        {
-          "value": "custom",
-          "label": "自定义"
         }
       ],
-      "default": "chrome"
-    },
-    {
-      "key": "userAgentCustom",
-      "title": "网络 · 自定义 User-Agent",
-      "description": "仅当上一项选「自定义」时生效。填完整 UA 字符串。",
-      "type": "string",
-      "widget": "text",
-      "default": ""
+      "default": "chrome",
+      "localizations": {
+        "en": {
+          "title": "Network · User-Agent",
+          "description": "Chrome desktop UA by default. Follow FluxDown means no override: downloads use FluxDown's global/queue UA, and the plugin sends no UA when fetching (some CDNs return 400; a Chrome UA is then added and retried once).",
+          "options": {
+            "chrome": "Chrome desktop (default)",
+            "none": "Follow FluxDown (no override)"
+          }
+        },
+        "zh": {
+          "title": "网络 · User-Agent",
+          "description": "默认 Chrome 桌面 UA。选「跟随 FluxDown」则不覆盖：下载用 FluxDown 的全局/队列 UA，插件抓取时不发 UA（部分 CDN 会回 400，届时自动补 Chrome UA 重试一次）。",
+          "options": {
+            "chrome": "Chrome 桌面（默认）",
+            "none": "跟随 FluxDown（不覆盖）"
+          }
+        }
+      }
     },
     {
       "key": "extraHeadersRaw",
@@ -312,7 +568,17 @@
       "description": "每行一条「键: 值」，以 # 开头为注释。同名头会覆盖插件自动推导的 Referer/Origin。",
       "type": "string",
       "widget": "textarea",
-      "default": ""
+      "default": "",
+      "localizations": {
+        "en": {
+          "title": "Network · Extra headers",
+          "description": "One \"key: value\" per line; lines starting with # are comments. A header here overrides the Referer/Origin the plugin derives."
+        },
+        "zh": {
+          "title": "网络 · 额外请求头",
+          "description": "每行一条「键: 值」，以 # 开头为注释。同名头会覆盖插件自动推导的 Referer/Origin。"
+        }
+      }
     },
     {
       "key": "iframeMaxFollow",
@@ -322,7 +588,17 @@
       "widget": "number",
       "default": "1",
       "min": 1,
-      "max": 3
+      "max": 3,
+      "localizations": {
+        "en": {
+          "title": "Resolve · Max iframe depth",
+          "description": "1–3, default 1."
+        },
+        "zh": {
+          "title": "解析 · 内嵌最多跟进几层",
+          "description": "1–3，默认 1。"
+        }
+      }
     },
     {
       "key": "manifestMinItems",
@@ -332,7 +608,17 @@
       "widget": "number",
       "default": "3",
       "min": 2,
-      "max": 50
+      "max": 50,
+      "localizations": {
+        "en": {
+          "title": "Series · Minimum items",
+          "description": "Below this count, no episode picker appears, avoiding false positives."
+        },
+        "zh": {
+          "title": "剧集 · 最少条目",
+          "description": "低于此数量不弹选集框，避免误判。"
+        }
+      }
     },
     {
       "key": "manifestMaxItems",
@@ -342,7 +628,17 @@
       "widget": "number",
       "default": "200",
       "min": 1,
-      "max": 1000
+      "max": 1000,
+      "localizations": {
+        "en": {
+          "title": "Series · Item limit",
+          "description": "Extra items are not listed."
+        },
+        "zh": {
+          "title": "剧集 · 选集上限",
+          "description": "超出部分不列出。"
+        }
+      }
     },
     {
       "key": "episodeLinkPattern",
@@ -350,7 +646,17 @@
       "description": "留空用内置规则。",
       "type": "string",
       "widget": "text",
-      "default": ""
+      "default": "",
+      "localizations": {
+        "en": {
+          "title": "Series · Link regex",
+          "description": "Leave empty to use the built-in rule."
+        },
+        "zh": {
+          "title": "剧集 · 链接正则",
+          "description": "留空用内置规则。"
+        }
+      }
     },
     {
       "key": "rangeCapKb",
@@ -360,7 +666,17 @@
       "widget": "number",
       "default": "0",
       "min": 0,
-      "max": 65536
+      "max": 65536,
+      "localizations": {
+        "en": {
+          "title": "Download · Range cap",
+          "description": "In KiB. 0 = unlimited; values below 64 are treated as off."
+        },
+        "zh": {
+          "title": "下载 · Range 上限",
+          "description": "单位 KiB。0 = 不限制；低于 64 按关闭处理。"
+        }
+      }
     }
   ]
 }

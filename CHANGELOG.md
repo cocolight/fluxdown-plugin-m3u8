@@ -14,6 +14,16 @@
 
 ## [Unreleased]
 
+### Changed
+
+- 推送正式版 `vX.Y.Z` tag 后 CI 自动 pack、建 Release 并挂 `.fxplug` 附件，正文取 CHANGELOG 对应版本节（理由：这三步此前纯手工，容易漏挂包或写错 title；预发布仍手工）
+- 全部 27 项设置补 `localizations.en` / `localizations.zh`，满足插件市场设置国际化准入（理由：新上架与更新要求每项设置的标题、说明、选项与辅助文案为双语非空译文）
+- `fluxdown-plugin-sdk` 升至 0.6.0，manifest schema 才识别 `localizations` 字段
+
+### Removed
+
+- 移除「网络 · 自定义 User-Agent」设置项与 UA 的 `custom` 档，只剩 Chrome 桌面 / 跟随 FluxDown（理由：宿主设置表单不支持条件显示，拆出来的第二项只能常显）
+
 ## [3.1.0] - 2026-11-29
 
 ### Added

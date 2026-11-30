@@ -49,18 +49,19 @@ export const CHROME_UA =
 /**
  * UA 模式 → 实际下发的字符串；空串表示**不设这个头**。
  *
- * 模式：`chrome`（默认）/ `none`（设置页标签「跟随 FluxDown」）/ `custom`（取 `userAgentCustom`）。
+ * 模式：`chrome`（默认）/ `none`（设置页标签「跟随 FluxDown」）。
  * `none` 的含义分两条链路：下载补丁不设 `userAgent`，由引擎回落到任务 / 队列 / 全局 UA；
  * 插件抓取没有引擎兜底，真的不发这个头。
  * 旧配置兼容：3.0.x 及更早把 UA 字符串直接存在 `userAgent` 里，不在模式集合中就原样下发；
  * 空串同样按「不设这个头」处理，与 v1.8.0 基线一致（parity 依赖这一点）。
+ * 3.1.0 的 `custom` 档已下线，残留值回落默认 Chrome——否则这个字符串会被当裸 UA 原样发出去。
  */
 function userAgentValue(): string {
   const v = str("userAgent", "chrome").trim();
   if (!v) return "";
   if (v === "chrome") return CHROME_UA;
   if (v === "none") return "";
-  if (v === "custom") return str("userAgentCustom", "").trim();
+  if (v === "custom") return CHROME_UA;
   return v;
 }
 

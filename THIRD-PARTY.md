@@ -14,7 +14,7 @@
 
 | 依赖 | 版本 | 许可证（SPDX） | 用途 | 是否随分发 | 备注 |
 |------|------|----------------|------|-----------|------|
-| fluxdown-plugin-sdk | 0.5.0 | AGPL-3.0-or-later | 宿主 API 的类型定义 | 否（仅 `import type`，构建期擦除） | 产物零 SDK 运行时（v3.0.0 起；历史例外见下节，决策见 ADR-0009） |
+| fluxdown-plugin-sdk | 0.6.0 | AGPL-3.0-or-later | 宿主 API 的类型定义 | 否（仅 `import type`，构建期擦除） | 产物零 SDK 运行时（v3.0.0 起；历史例外见下节，决策见 ADR-0009） |
 | typescript | 5.9.3 | Apache-2.0 | 类型检查与构建期转译 | 否（devDependency） | 不进入 `dist/` |
 | ffmpeg / ffprobe | 由 FluxDown 组件安装 | LGPL-2.1-or-later 或 GPL-2.0-or-later（取决于发行构建） | 容器探测、转封装、音轨合并 | 否（外部程序，用户侧安装） | 经 `flux.ffmpeg` 以进程调用，不做链接 |
 | yt-dlp | 由 FluxDown 组件安装 | Unlicense | 复杂站直链抽取兜底 | 否（外部程序，用户侧安装） | 可选；未安装时相关设置项无效 |

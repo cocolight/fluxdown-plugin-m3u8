@@ -23,7 +23,7 @@
     "ui": "node tests/ui.mjs"
   },
   "devDependencies": {
-    "fluxdown-plugin-sdk": "^0.5.0",
+    "fluxdown-plugin-sdk": "^0.6.0",
     "typescript": "^5.9.3"
   }
 }
