@@ -21,6 +21,7 @@ import {
   safeFileName,
   sanitizeAssetName,
   uniqueName,
+  withMediaExt,
 } from "../lib/naming";
 import { decodeItem, encodeItem } from "../lib/items";
 import { detectListing, extractDash, extractMaster, extractTitle, warnNoTitle } from "../lib/discovery";
@@ -141,7 +142,7 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
       flux.logger.info("[m3u8-resolver] 直接收到 DASH 清单，交给核心 DASH 引擎:", ctx.url);
       return await marked(
         env,
-        await buildOutput(env, ctx.url, nameFor(s, ctx, await referrerPageTitle(env), null, null), null),
+        await buildOutput(env, ctx.url, nameFor(s, ctx, await referrerPageTitle(env), null, null), null, ".mp4"),
       );
     }
     playlistUrl = ctx.url;
@@ -195,7 +196,7 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
       const mpd = viaMpd || (s.detectDash ? extractDash(page.body, ctx.url) : null);
       if (mpd) {
         flux.logger.info("[m3u8-resolver] 页面未找到 m3u8，发现 DASH 清单，交给核心 DASH 引擎:", mpd);
-        return await marked(env, await buildOutput(env, mpd, nameFor(s, ctx, pageTitle, null, null), null));
+        return await marked(env, await buildOutput(env, mpd, nameFor(s, ctx, pageTitle, null, null), null, ".mp4"));
       }
       flux.logger.info("[m3u8-resolver] 页面未找到 m3u8，放行");
       return null; // 不归我管
@@ -314,7 +315,8 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
     ephemeral: s.ephemeral,
   };
   const nm = nameFor(s, ctx, pageTitle, chosen, defAudio);
-  if (nm) out.fileName = nm;
+  // 与 buildOutput 同口径（HLS 容器 → .ts）：变体清单的任务名同样按「最后一段当扩展名」被引擎改写
+  if (nm) out.fileName = withMediaExt(nm, ".ts");
   // 补丁作用域是「本次运行」，与用户最终选中哪条变体无关 —— 引擎在选完变体后仍按它下发请求。
   const patch = await requestPatch(env, chosen.url);
   if (patch) out.request = patch;

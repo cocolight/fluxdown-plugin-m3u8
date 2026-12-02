@@ -3,6 +3,7 @@ import type { Env } from "./env";
 import { customHeaders, refererValue } from "./http";
 import { parseUrl, safeOrigin } from "./url";
 import { parseCredential } from "./credential";
+import { withMediaExt } from "./naming";
 
 /**
  * 请求面：把「抓取清单/分片时要带什么」表达成 `ResolveResult.request`（`RequestPatch`）。
@@ -203,15 +204,20 @@ export function assertOutputUrl(u: string | null | undefined, what: string): str
   );
 }
 
-/** 单直链返回。请求面一律走 `request` 补丁，不再返回 `extraHeaders`。 */
+/** 单直链返回。请求面一律走 `request` 补丁，不再返回 `extraHeaders`。
+ *
+ *  `ext` 是这条出口的**真实容器**：HLS 分片是 TS（插件 remux 成 MP4，`hooks.ts` 的
+ *  `INPUT_OK` 也按 `.ts` 认输入），DASH 直接产出 MP4。只在名字含点时才真正用到它 ——
+ *  裸名让引擎按内容判定容器更准，见 `withMediaExt`。 */
 export async function buildOutput(
   env: Env,
   url: string,
   fileName?: string | null,
   audioUrl?: string | null,
+  ext: ".ts" | ".mp4" = ".ts",
 ): Promise<ResolveResult> {
   const out: ResolveResult = { url: assertOutputUrl(url, "顶层 url") };
-  if (fileName) out.fileName = fileName;
+  if (fileName) out.fileName = withMediaExt(fileName, ext);
   if (audioUrl) out.audioUrl = assertOutputUrl(audioUrl, "audioUrl");
   const patch = await requestPatch(env, url);
   if (patch) out.request = patch;

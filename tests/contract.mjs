@@ -863,6 +863,41 @@ const PAGE = `<!doctype html>
   check("直链命名：没有 referrer 时行为不变（仍是 URL 推导）", () => eq(noRef.result.fileName, "video"));
 }
 
+// ---------------------------------------------------------------------------
+// 15. 命名出口按容器补扩展名：引擎把「最后一段」当扩展名替换，含点的名字会丢一段
+// ---------------------------------------------------------------------------
+{
+  const PAGE = `${SITE}/video/123.html`;
+  const MASTER_URL = `${CDN}/hls/master.m3u8`;
+  const dotted = await resolveOnce({
+    settings: { nameTemplate: "{title}_{host}" },
+    routes: {
+      [MASTER_URL]: { body: MASTER },
+      [PAGE]: { body: "<html><head><title>示例影片B</title></head></html>" },
+    },
+    invoke: (e) => e.resolve(ctxOf(MASTER_URL, { referrer: PAGE })),
+  });
+  check("出口扩展名：HLS 含点名字补 .ts，域名末段不被吃掉（_site.test 而非 _site）", () =>
+    eq(dotted.result.fileName, "示例影片B_site.test.ts"));
+
+  const dash = await resolveOnce({
+    settings: { nameTemplate: "{title}_{host}" },
+    invoke: (e) => e.resolve(ctxOf(`${CDN}/manifest.mpd`)),
+  });
+  check("出口扩展名：DASH 出口给 .mp4（真实容器是 MP4），不按 HLS 的 .ts 兜底", () =>
+    eq(dash.result.fileName, "manifest.mpd_cdn.site.test.mp4"));
+
+  const plain = await resolveOnce({
+    settings: { nameTemplate: "{title}" },
+    routes: {
+      [MASTER_URL]: { body: MASTER },
+      [PAGE]: { body: "<html><head><title>示例影片C</title></head></html>" },
+    },
+    invoke: (e) => e.resolve(ctxOf(MASTER_URL, { referrer: PAGE })),
+  });
+  check("出口扩展名：无点的裸名不动，留给引擎按内容判容器", () => eq(plain.result.fileName, "示例影片C"));
+}
+
 console.log(`\n${pass}/${pass + fail} 项契约通过`);
 if (fail) {
   console.error(`\n${fail} 项契约未通过 —— 请求面行为不符合预期。`);

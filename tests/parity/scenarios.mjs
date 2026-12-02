@@ -194,6 +194,7 @@ export const scenarios = [
   // ======================= resolver：清单直链 =======================
   {
     name: "resolver：.m3u8 直链 → 变体清单（含音轨分离与字幕轨）",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "", separateAudio: "auto" },
     routes: { [`${CDN}/hls/master.m3u8`]: { body: MASTER_FULL } },
@@ -201,6 +202,7 @@ export const scenarios = [
   },
   {
     name: "resolver：直链 + preferResolution=720 + preferCodec=hevc",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { preferResolution: "720", preferCodec: "hevc" },
     routes: { [`${CDN}/vod/master.m3u8`]: { body: MASTER_MIXED } },
@@ -208,6 +210,7 @@ export const scenarios = [
   },
   {
     name: "resolver：直链 + 已是 media playlist（带加密体检四分支）",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: {},
     routes: { [`${CDN}/hls/media.m3u8`]: { body: MEDIA_ENCRYPTED } },
@@ -215,6 +218,7 @@ export const scenarios = [
   },
   {
     name: "resolver：直链 + autoPick + 命名模板 {title}-{res}-{host}",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { autoPick: true, nameTemplate: "{title}-{res}-{host}", separateAudio: "auto" },
     routes: { [`${CDN}/hls/master.m3u8`]: { body: MASTER_FULL } },
@@ -222,6 +226,7 @@ export const scenarios = [
   },
   {
     name: "resolver：直链 + separateAudio=off（不应带 audioUrl）",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { separateAudio: "off" },
     routes: { [`${CDN}/hls/master.m3u8`]: { body: MASTER_FULL } },
@@ -229,6 +234,7 @@ export const scenarios = [
   },
   {
     name: "resolver：纯音频提取（有独立音轨）",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { audioOnly: true, separateAudio: "auto" },
     routes: { [`${CDN}/hls/master.m3u8`]: { body: MASTER_FULL } },
@@ -265,6 +271,7 @@ export const scenarios = [
   },
   {
     name: "resolver：.mpd 直链 → 原样返回，不抓取",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: {},
     routes: {},
@@ -274,6 +281,7 @@ export const scenarios = [
   // ======================= resolver：播放页 =======================
   {
     name: "resolver：播放页 + 绝对 m3u8 + 页面标题命名",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test" },
     routes: {
@@ -284,6 +292,7 @@ export const scenarios = [
   },
   {
     name: "resolver：播放页 + 相对 m3u8（<video> 标记存在）",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test" },
     routes: {
@@ -294,6 +303,7 @@ export const scenarios = [
   },
   {
     name: "resolver：页面无 m3u8，跟随同站 iframe",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test", iframeMaxFollow: 1 },
     routes: {
@@ -305,6 +315,7 @@ export const scenarios = [
   },
   {
     name: "resolver：maccms player_data 的 link 兜底",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test" },
     routes: {
@@ -316,6 +327,7 @@ export const scenarios = [
   },
   {
     name: "resolver：防抓页挑战 → 解出 Cookie 并重取",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test", solveChallenge: true },
     routes: {
@@ -329,6 +341,7 @@ export const scenarios = [
   },
   {
     name: "resolver：页面无 m3u8 但有 .mpd → DASH 发现层",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test", detectDash: true },
     routes: {
@@ -339,6 +352,7 @@ export const scenarios = [
   },
   {
     name: "resolver：页面无标题 → 走 URL 推导并告警",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test" },
     routes: {
@@ -414,6 +428,7 @@ export const scenarios = [
   },
   {
     name: "resolver：detectSeries 关闭 → 不弹选集",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test", detectSeries: false },
     routes: { [`${SITE}/vod/series`]: { body: pageSeries }, [`${CDN}/vod/ep1/index.m3u8`]: { body: MASTER_MIXED } },
@@ -459,6 +474,7 @@ export const scenarios = [
   },
   {
     name: "resolver：yt-dlp 委派失败 → 回退原生解析",
+    diverges: "产物名补容器扩展名（防引擎把末段当扩展名替换）",
     entry: "resolver",
     settings: { targetHosts: "site.test", useYtdlp: true },
     ytdlp: { code: 1, stderr: "ERROR: unsupported url" },
