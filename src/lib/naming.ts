@@ -82,7 +82,8 @@ export interface AudioPick {
   label?: string;
 }
 
-/** 四层取值链：页面标题 → ctx.fileName → URL 推导 → 模板套用。 */
+/** 四层取值链：页面标题 → ctx.fileName → URL 推导 → 模板套用。
+ *  直链任务的「页面标题」由 resolver 从 `ctx.referrer` 的页面取（#23），这里只负责取值与套模板。 */
 export function nameFor(
   s: Settings,
   ctx: ResolveCtx,

@@ -50,7 +50,7 @@
 | 播放页 URL（不含 `.m3u8`） | ❌ 按普通 HTTP 下载 → 得到 HTML | ✅ 抓页源码抠 `master.m3u8` | 引擎无页面解析；yt-dlp 在核心侧只有组件管理，运行时唯一入口是插件桥 `flux.ytdlp` |
 | 防盗链（Referer / Origin / UA / 自定义头） | ❌ 无从得知页面来源 → 403 | ✅ 返回 `request` 补丁（v2.0.0 起） | resolver 专属 |
 | 选轨（语言）/ 纯音频 / 按编码筛 | ⚠️ 只有 `select_variant`（最高带宽），无选轨概念 | ✅ `audioUrl` + `audioOnly` + `preferCodec` | |
-| 文件名 | ⚠️ 有 `title → video` 兜底链，直链常得到裸名 | ✅ 四层取值链 + 模板 | |
+| 文件名 | ⚠️ 有 `title → video` 兜底链，直链常得到裸名 | ✅ 四层取值链 + 模板；直链任务取来源页标题（#23） | |
 | 复杂前端（m3u8 藏在 JS / JSON） | ❌ | ✅ yt-dlp 委派 | |
 | 剧集页批量建任务 | ❌ | ✅ `v1.5.0` 返回清单，**由引擎**裂变建任务组 | `resolvers[0].multi` + `ResolveResult.manifest` |
 | 需登录站点 | ❌ | ✅ `v1.6.0` 把凭据并进下载请求头 | 宿主只在 `flux.fetch` 内注入认证档案，下载链路无调用点 |
@@ -79,7 +79,7 @@
 | 纯音频提取 | 能下指定 URL，但选不出「哪个是音轨」 | 定位独立音轨；源无独立音轨时 **fail-closed 并给明确原因** | `audioOnly` | **独占（发现层）** |
 | 按编码筛画质 | `select_variant` 只看 `bandwidth` | 按 `CODECS` 改**默认选中项**，不隐藏其他变体 | `preferCodec` | **独占（增益）** |
 | 按分辨率档位偏好 / 免弹框 | 只有「最高带宽」+ 弹框二选一 | `pickVariant` 按**高度**命中 1080/720/…；开启后直接下 | `preferResolution`、`autoPick` | **增益** |
-| 文件名 | `title → video` 兜底链，直链常得裸名 | 四层取值链（`ctx.fileName` → `<title>` → 上层 ID 段 → 文件名）+ 模板占位符（`v1.4.0`） | `nameTemplate` | **增益** |
+| 文件名 | `title → video` 兜底链，直链常得裸名 | 四层取值链（`ctx.fileName` → `<title>` → 上层 ID 段 → 文件名）+ 模板占位符（`v1.4.0`）；直链任务的 `<title>` 取自 `ctx.referrer` 页面（#23） | `nameTemplate` | **增益** |
 | 伪 m3u8（HTML 登录页 / 拦截页）识别 | 当成视频下载 → 得到一个 HTML | `#EXTM3U` 校验 + HTML 特征识别 → 可自动切 yt-dlp 兜底 | `htmlFallbackYtdlp` | **独占** |
 | 复杂前端（m3u8 藏在 JS / 加密 JSON） | 无 | `flux.ytdlp` 委派抽直链 | `useYtdlp` | **独占** |
 | **剧集页批量下载** | 无（一页 N 集只能一集一集贴） | 返回 `manifest` 清单，**引擎**自动裂变为任务组；二段以 `resolverItem` 回调取单直链（`v1.5.0`） | `detectSeries`（+ `manifestMinItems` / `manifestMaxItems` / `episodeLinkPattern`） | **独占** |

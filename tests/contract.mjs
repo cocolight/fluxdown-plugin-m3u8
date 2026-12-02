@@ -820,6 +820,49 @@ const PAGE = `<!doctype html>
     /补浏览器 UA 重试成功/.test(logs) ? true : `日志无提示：${show(logs.slice(0, 200))}`);
 }
 
+// ---------------------------------------------------------------------------
+// 14. 直链任务的来源页标题（#23）：浏览器嗅探建任务时 referrer 是顶层标签页
+// ---------------------------------------------------------------------------
+{
+  const PAGE = `${SITE}/video/123.html`;
+  const MASTER_URL = `${CDN}/hls/master.m3u8`;
+  const r = await resolveOnce({
+    settings: { nameTemplate: "{title}" },
+    routes: {
+      [MASTER_URL]: { body: MASTER },
+      [PAGE]: { body: `<html><head><title>示例影片A：顶层页面标题</title></head><body>iframe…</body></html>` },
+    },
+    invoke: (e) => e.resolve(ctxOf(MASTER_URL, { referrer: PAGE })),
+  });
+  check("直链命名：取来源页（顶层详情页）的 <title>，不用 URL 推导的兜底名", () =>
+    eq(r.result.fileName, "示例影片A：顶层页面标题"));
+  check("直链命名：来源页被抓恰好一次", () => {
+    const hit = r.calls.filter((c) => c[0] === "fetch" && c[1] === PAGE);
+    return hit.length === 1 ? true : `抓取次数 ${hit.length}`;
+  });
+
+  const root = await resolveOnce({
+    settings: { nameTemplate: "{title}" },
+    routes: {
+      [MASTER_URL]: { body: MASTER },
+      [`${SITE}/`]: { body: "<html><head><title>某站首页</title></head></html>" },
+    },
+    invoke: (e) => e.resolve(ctxOf(MASTER_URL, { referrer: `${SITE}/` })),
+  });
+  check("直链命名：根路径 referrer 当首页处理 —— 不抓、也不拿站名当片名", () => {
+    const hit = root.calls.filter((c) => c[0] === "fetch" && c[1] === `${SITE}/`);
+    if (hit.length) return `抓了首页 ${hit.length} 次`;
+    return eq(root.result.fileName, "video");
+  });
+
+  const noRef = await resolveOnce({
+    settings: { nameTemplate: "{title}" },
+    routes: { [MASTER_URL]: { body: MASTER } },
+    invoke: (e) => e.resolve(ctxOf(MASTER_URL)),
+  });
+  check("直链命名：没有 referrer 时行为不变（仍是 URL 推导）", () => eq(noRef.result.fileName, "video"));
+}
+
 console.log(`\n${pass}/${pass + fail} 项契约通过`);
 if (fail) {
   console.error(`\n${fail} 项契约未通过 —— 请求面行为不符合预期。`);

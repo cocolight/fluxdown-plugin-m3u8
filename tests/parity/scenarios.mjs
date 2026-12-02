@@ -508,6 +508,7 @@ export const scenarios = [
           extraHeaders: { "X-Task": "t", Referer: `${SITE}/override` },
         }),
       ),
+    diverges: "直链任务多抓一次来源页取标题（#23）",
   },
 
   // ======================= subscribe =======================
