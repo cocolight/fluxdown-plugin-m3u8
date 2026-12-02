@@ -82,7 +82,8 @@ export interface AudioPick {
   label?: string;
 }
 
-/** 四层取值链：页面标题 → ctx.fileName → URL 推导 → 模板套用。 */
+/** 四层取值链：页面标题 → ctx.fileName → URL 推导 → 模板套用。
+ *  直链任务的「页面标题」由 resolver 从 `ctx.referrer` 的页面取（#23），这里只负责取值与套模板。 */
 export function nameFor(
   s: Settings,
   ctx: ResolveCtx,
@@ -134,10 +135,31 @@ export function safeFileName(s: string | null | undefined): string {
   return t.slice(0, 100);
 }
 
+/**
+ * 媒体产物扩展名集合。
+ *
+ * 引擎拿到不带扩展名的 `fileName` 时，用「把最后一段当扩展名替换」的方式补容器后缀
+ * （Rust `Path::with_extension` 语义）：`…_127.0.0.1` 变成 `…_127.0.0.ts`、真实域名
+ * `…_example.com` 变成 `…_example.ts` —— 末段被当成扩展名吃掉。
+ */
+export const MEDIA_EXT_RE = /\.(?:mp4|ts|mkv|webm|m4a)$/i;
+
+/**
+ * 出口助手：按真实容器补扩展名，防引擎吃掉末段。
+ *
+ * 只处理**名字里带点**的情况：`video` 这类裸名引擎会自己追加 `.ts`，没有损失，让它按内容
+ * 判容器比写死更准（fMP4 源它会给 `.mp4`）。名字里有点时末段必然被当扩展名换掉，此时必须
+ * 自己给出 `ext` —— 取值随出口容器而定，见 `buildOutput` 各调用点。
+ */
+export function withMediaExt(name: string, ext: ".ts" | ".mp4"): string {
+  if (MEDIA_EXT_RE.test(name)) return name;
+  return name.indexOf(".") < 0 ? name : name + ext;
+}
+
 /** 同层重名追加 `_2` / `_3`（清单条目名即子任务文件名，重名会互相覆盖）。 */
 export function uniqueName(base: string, used: Record<string, number>): string {
   let nm = base || "video";
-  if (!/\.(?:mp4|ts|mkv|webm|m4a)$/i.test(nm)) nm += ".mp4"; // HLS 产物最终是 mp4，先给对扩展名
+  if (!MEDIA_EXT_RE.test(nm)) nm += ".mp4"; // HLS 产物最终是 mp4，先给对扩展名
   const dot = nm.lastIndexOf(".");
   const stem = dot > 0 ? nm.slice(0, dot) : nm;
   const ext = dot > 0 ? nm.slice(dot) : "";

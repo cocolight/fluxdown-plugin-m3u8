@@ -23,6 +23,7 @@
 | 12 | 设置面收敛为宿主表单，删自定义视图与 `main` 入口（v3.0.0） | feature/settings-host-form | done | 11 | `npm run ui` 18 项全绿（开关成组 / 主题前缀 / 默认值锁定 / 产物形态）；`contract` 32 项含「无 main / 无 views」；dist 无 `main.js`、零 SDK 运行时 |
 | 16 | master 抓取 400/403 时的两层兜底：先补浏览器 UA 重试同一地址，再重抓来源页取最新签名 | - | done | 12 | `npm run contract` 74 项含重试 5 项 + 补 UA 4 项；`npm run parity` 46/53 + 7 预期差异不变；真机日志证实 CDN 对无 UA 清单请求回 400、补 UA 转 200 |
 | 17 | 「网络 · User-Agent」改三档选择（Chrome 145 默认 / 跟随 FluxDown / 自定义），自定义值单列一项 | - | done | 16 | `npm run ui` 28 项全绿（含 select 取值集合与默认值）；`npm run contract` 含 UA 取值 4 项；旧配置的裸 UA 串与空串行为不变 |
+| 18 | 直链任务按来源页标题命名（#23：页面内嵌 iframe 播放器时取名用外层详情页） | - | done | 12 | `npm run contract` 84 项含 4 项来源页标题断言；`npm run parity` 45/53 + 8 项声明差异；真机嗅探下载命名为详情页标题（顶层页 `127.0.0.1:8090/video/123.html` 内嵌跨域 iframe 播放器，产物名 `示例影片A2：非根路径详情页_…`，日志 `来源页标题: 示例影片A2：非根路径详情页`） |
 
 ## 验收口径的现状
 
@@ -30,8 +31,8 @@
 
 | 项目 | 现行口径 |
 | --- | --- |
-| `npm run parity` | 46/53 一致 + 7 项 `diverges` 声明 |
-| `npm run contract` | 65 项 |
+| `npm run parity` | 45/53 一致 + 8 项 `diverges` 声明 |
+| `npm run contract` | 84 项 |
 | `npm run ui` | 21 项 |
 | `npm run intercept` | 74 项 |
 | `npm run postprocess` | 36 项 |

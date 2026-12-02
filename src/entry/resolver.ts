@@ -5,7 +5,7 @@ import type { Listing } from "../lib/discovery";
 import type { Variant } from "../lib/hls";
 import type { Settings } from "../lib/settings";
 import type { AudioOptions } from "../lib/audio";
-import { newEnv } from "../lib/env";
+import { newEnv, RESOLVE_FETCH_CAP } from "../lib/env";
 import { readSettings } from "../lib/settings";
 import { install } from "../lib/install";
 import { markHandled } from "../lib/handled";
@@ -21,6 +21,7 @@ import {
   safeFileName,
   sanitizeAssetName,
   uniqueName,
+  withMediaExt,
 } from "../lib/naming";
 import { decodeItem, encodeItem } from "../lib/items";
 import { detectListing, extractDash, extractMaster, extractTitle, warnNoTitle } from "../lib/discovery";
@@ -139,10 +140,15 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
     //         .m3u8（最常见）照常抓取解析。
     if (isDashUrl(ctx.url)) {
       flux.logger.info("[m3u8-resolver] 直接收到 DASH 清单，交给核心 DASH 引擎:", ctx.url);
-      return await marked(env, await buildOutput(env, ctx.url, nameFor(s, ctx, null, null, null), null));
+      return await marked(
+        env,
+        await buildOutput(env, ctx.url, nameFor(s, ctx, await referrerPageTitle(env), null, null), null, ".mp4"),
+      );
     }
     playlistUrl = ctx.url;
-    pageTitle = nameFromUrl(ctx.url); // 直链模式：URL 推导基础名（剔除 index 类）
+    // 直链模式的页面标题只能来自 ctx.referrer（浏览器嗅探建的任务带着标签页地址）。
+    // 取不到就退回 URL 推导（剔除 index 类）。
+    pageTitle = (await referrerPageTitle(env)) || nameFromUrl(ctx.url);
     let r = await smartFetch(env, ctx.url, refererValue(env));
     // 直链模式同样可能遇到 CDN 拒收无 UA 请求，补 UA 重试一次（无页面可重抓，只能重试同一地址）
     if ((r.status === 400 || r.status === 403) && !s.userAgent.trim()) {
@@ -190,7 +196,7 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
       const mpd = viaMpd || (s.detectDash ? extractDash(page.body, ctx.url) : null);
       if (mpd) {
         flux.logger.info("[m3u8-resolver] 页面未找到 m3u8，发现 DASH 清单，交给核心 DASH 引擎:", mpd);
-        return await marked(env, await buildOutput(env, mpd, nameFor(s, ctx, pageTitle, null, null), null));
+        return await marked(env, await buildOutput(env, mpd, nameFor(s, ctx, pageTitle, null, null), null, ".mp4"));
       }
       flux.logger.info("[m3u8-resolver] 页面未找到 m3u8，放行");
       return null; // 不归我管
@@ -309,7 +315,8 @@ async function resolve(rawCtx: ResolveContext): Promise<ResolveResult | null> {
     ephemeral: s.ephemeral,
   };
   const nm = nameFor(s, ctx, pageTitle, chosen, defAudio);
-  if (nm) out.fileName = nm;
+  // 与 buildOutput 同口径（HLS 容器 → .ts）：变体清单的任务名同样按「最后一段当扩展名」被引擎改写
+  if (nm) out.fileName = withMediaExt(nm, ".ts");
   // 补丁作用域是「本次运行」，与用户最终选中哪条变体无关 —— 引擎在选完变体后仍按它下发请求。
   const patch = await requestPatch(env, chosen.url);
   if (patch) out.request = patch;
@@ -513,6 +520,36 @@ async function buildManifestResult(pageTitle: string | null, listing: Listing): 
     return { manifest: { name: prefix || "", items } };
   } catch (e) {
     flux.logger.warn("[m3u8-resolver] 构造剧集清单失败，回退单视频解析:", String(e));
+    return null;
+  }
+}
+
+// ================= 命名辅助 =================
+/**
+ * 直链任务的来源页标题（#23）：浏览器嗅探建任务时，`ctx.referrer` 是**顶层标签页地址** ——
+ * 页面内嵌 iframe 播放器时也仍是外层详情页。直链分支过去完全不看它，名字只能落到 URL 推导，
+ * 而 CDN 路径多是通用段（hls/vod/index）→ 最终叫 "video"。
+ *
+ * 只接受「深链接」referrer：根路径基本是站点首页，标题是站名，拿来命名比 URL 推导更差。
+ * 任何失败（403、超时、无 <title>）都返回 null，不影响原有取值链。
+ */
+async function referrerPageTitle(env: Env): Promise<string | null> {
+  const ref = String(env.ctx.referrer || "").trim();
+  if (!ref || !/^https?:\/\//i.test(ref)) return null;
+  if (ref === env.ctx.url || isManifestUrl(ref)) return null; // 指向清单本身 → 无页面标题可读
+  const p = parseUrl(ref);
+  if (!p) return null;
+  if (p.pathname.replace(/\/+$/, "") === "" && !p.search) return null; // 首页
+  if (env.rc.fetches >= RESOLVE_FETCH_CAP) return null;
+  try {
+    const r = await smartFetch(env, ref, "");
+    if (r.status !== 200 || !r.body) return null;
+    const t = extractTitle(r.body);
+    if (!t) return null;
+    flux.logger.info("[m3u8-resolver] 来源页标题:", t);
+    return t;
+  } catch (e) {
+    flux.logger.warn("[m3u8-resolver] 读取来源页标题失败:", String(e));
     return null;
   }
 }
